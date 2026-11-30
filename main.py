@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from app.database import init
-from app.logic import routerCompanies, routerCategories
+from app.logic import routerCompanies, routerCategories, routerVideogames
 
 import logging
 
@@ -29,6 +29,7 @@ origins = [
 
 app.include_router(routerCompanies)
 app.include_router(routerCategories)
+app.include_router(routerVideogames)
 
 @app.get("/")
 async def root():

@@ -9,7 +9,7 @@ class CategoryInput(BaseModel):
     name: str = Field(max_length = 254, description = "Nombre")
     
     
-class Videogame(BaseModel):
+class VideogameInput(BaseModel):
     title: str = Field(max_length = 254, description = "Titulo")
     companyid: int = Field(description = "ID de la empresa")
     publishyear: int = Field(ge = 0, description = "Año de publicacion")

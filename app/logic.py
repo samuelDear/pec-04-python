@@ -1,6 +1,6 @@
 from .database import conn
 from fastapi import APIRouter, HTTPException
-from .modelos import CompanyInput, CategoryInput
+from .modelos import CompanyInput, CategoryInput, VideogameInput
 import logging
 
 logger = logging.getLogger(__name__)
@@ -85,6 +85,7 @@ async def createCompany(body: CompanyInput):
     except Exception as e:
         # Guardamos el error
         logger.error(e)
+        
     finally:
         db.close()
         
@@ -720,3 +721,170 @@ async def deleteCategoryByID(id: int):
         db.close()
     
     return {"mensaje": f"La categoria '{id}' fue eliminada con exito", "id": id}
+
+
+
+######################### VIDEOJUEGOS ##############################  
+routerVideogames = APIRouter(
+    prefix="/videogames",
+    tags=["Videogames"]
+)
+
+@routerVideogames.post(
+    "/",
+    summary = "Crear un videojuego",
+    responses={
+        200: {
+            "content": {
+                "application/json": {
+                    "example": {
+                        "mensaje": "El videojuego 2 fue creada con exito",
+                        "id": 2
+                    }    
+                }
+            }
+        },
+        409: {
+            "content": {
+                "application/json": {
+                    "example":  {
+                        "detail": "El videojuego 'string' ya se encuentra registrado"
+                    }
+                }
+            }
+        },
+    }
+)
+async def createVideogame(body: VideogameInput):
+    """
+    Crear una videojuego con todos sus datos
+    
+    - **name**: Nombre del videojuego *(Requerido)*
+    """
+    
+    try:
+        # Parametros
+        title = body.title
+        companyid = body.companyid
+        publishyear = body.publishyear
+        categories = body.categories
+        dsc = body.dsc
+        price = body.price
+        db = conn()
+        cursor = db.cursor()
+        
+        # Validamos si ya existe el titulo del videojuego
+        res = cursor.execute("""
+            SELECT id FROM videogames
+            WHERE title = ?
+            AND isdeleted = 0
+            LIMIT 1
+            """,
+            (title,)
+        ).fetchall()
+        
+        # Si es mayor a 0, ya existe
+        if len(res) > 0:
+            logger.error(f"[409] El videojuego '{title}' ya se encuentra registrada")
+            # Lanzamos el error 409 por que ya existe
+            raise HTTPException(
+                status_code = 409,
+                detail = f"El videojuego '{title}' ya se encuentra registrada"
+            )
+        
+        # Validamos que existe la empresa
+        res = cursor.execute("""
+            SELECT id FROM companies
+            WHERE id = ?
+            AND isdeleted = 0
+            LIMIT 1
+            """,
+            (companyid,)
+        ).fetchall()
+                
+        # Si es menor no existe
+        if len(res) <= 0:
+            logger.error(f"[404] La empresa enviada no existe")
+            # Lanzamos el error 409 por que ya existe
+            raise HTTPException(
+                status_code = 404,
+                detail = f"La empresa enviada no existe"
+            )
+        
+        # Recorremos las categorias para ver si existen todas
+        for category in categories:
+            
+            res = cursor.execute("""
+                SELECT id FROM categories
+                WHERE id = ?
+                AND isdeleted = 0
+                LIMIT 1
+                """,
+                (category,)
+            ).fetchall()
+                        
+            # Si es mayor a 0, ya existe
+            if len(res) <= 0:
+                logger.error(f"[404] La categoria ({category}) enviada no existe")
+                # Lanzamos el error 409 por que ya existe
+                raise HTTPException(
+                    status_code = 404,
+                    detail = f"La categoria ({category}) enviada no existe"
+                )
+        
+        # Guardamos el videojuego
+        cursor.execute(
+            """INSERT INTO videogames (
+                title,
+                companyid,
+                publishyear,
+                dsc,
+                price,
+                createdat,
+                updatedat
+            ) VALUES (
+                ?,
+                ?,
+                ?,
+                ?,
+                ?,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+            ) RETURNING id
+            """,
+            (title, companyid, publishyear, dsc, price)
+        )
+        createdid = cursor.fetchone()[0]
+        
+        
+        categoriesArr = []
+        # Insertamos las categorias
+        for category in categories:
+            categoriesArr.append((createdid, category))
+            
+        cursor.executemany(
+            """
+            INSERT INTO videogamescategories (
+                videogameid,
+                categoryid
+            ) VALUES (?, ?)
+            """,
+            categoriesArr
+        )
+            
+        db.commit()
+        logger.info(f"Se creo un videojuego ({title})")
+        
+        return {"mensaje": f"El videojuego '{title}' fue creada con exito", "id": createdid}
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        # Guardamos el error
+        db.rollback()
+        logger.error(f"Error inesperado al crear videojuego: {e}")
+        raise HTTPException(status_code=500, detail="Error al crear el videojuego")
+    finally:
+        db.close()
+        
+    
+    

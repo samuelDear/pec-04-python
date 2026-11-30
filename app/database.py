@@ -48,13 +48,10 @@ def init():
     db.execute("""
         CREATE TABLE IF NOT EXISTS videogamescategories (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            companyid INTEGER NOT NULL,
+            videogameid INTEGER NOT NULL,
             categoryid INTEGER NOT NULL,
-            isdeleted INTEGER DEFAULT 0,
-            createdat TEXT NOT NULL,
-            updatedat TEXT NOT NULL,
             
-            FOREIGN KEY (companyid) REFERENCES videogames(id) ON DELETE CASCADE,
+            FOREIGN KEY (videogameid) REFERENCES videogames(id) ON DELETE CASCADE,
             FOREIGN KEY (categoryid) REFERENCES categories(id) ON DELETE CASCADE
         )
     """)
