@@ -62,10 +62,11 @@ async def createCompany(body: CompanyInput):
         # Si es mayor a 0, ya existe
         if len(res) > 0:
             db.close()
+            logger.error(f"[409] La compañia '{name}' ya se encuentra registrada")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
                 status_code = 409,
-                detail = f"La compania '{name}' ya se encuentra registrada"
+                detail = f"La compañia '{name}' ya se encuentra registrada"
             )
         
         # Guardamos la compania
@@ -80,6 +81,10 @@ async def createCompany(body: CompanyInput):
         )
         createdid = cursor.fetchone()[0]
         db.commit()
+        logger.info(f"Se creo una compañia ({name})")
+    except Exception as e:
+        # Guardamos el error
+        logger.error(e)
     finally:
         db.close()
         
@@ -106,6 +111,10 @@ def listCompanies():
             WHERE isdeleted = 0
         """)
         rows = res.fetchall()
+        logger.info(f"Se consulto el listado de compañias")
+    except Exception as e:
+        # Guardamos el error
+        logger.error(e)
     finally:
         db.close()
 
@@ -164,12 +173,17 @@ async def getCompanyByID(id: int):
         # Validamos si existe
         if company is None:
             db.close()
+            logger.error(f"[404] La compañia ID {id} no fue encontrada")
             # Lanzamos el error 404 por que no existe
             raise HTTPException(
                 status_code = 404,
-                detail = f"La compania ID {id} no fue encontrada"
+                detail = f"La compañia ID {id} no fue encontrada"
             )
-        
+            
+        logger.info(f"Se consulto el detalle de la compañia {company["name"]}")
+    except Exception as e:
+        # Guardamos el error
+        logger.error(e)
     finally:
         db.close()
         
@@ -242,10 +256,11 @@ async def editCompany(id: int, body: CompanyInput):
         # Si es mayor a 0, ya existe
         if len(res) > 0:
             db.close()
+            logger.error(f"[409] La compañia '{name}' ya se encuentra registrada")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
                 status_code = 409,
-                detail = f"La compania '{name}' ya se encuentra registrada"
+                detail = f"La compañia '{name}' ya se encuentra registrada"
             )
         
         # Guardamos la compania
@@ -258,9 +273,12 @@ async def editCompany(id: int, body: CompanyInput):
         )
         
         db.commit()
+        logger.info(f"Se actualizo la compañia {name}")
+    except Exception as e:
+        # Guardamos el error
+        logger.error(e)
     finally:
         db.close()
-        
     
     return {"mensaje": f"La compañia '{name}' fue actualizada con exito", "id": id}
 
@@ -317,10 +335,11 @@ async def deleteCompanyById(id: int):
         # Si es mayor a 0, ya existe
         if len(res) > 0:
             db.close()
+            logger.error(f"[409] La compañia '{id}' no fue encontrada")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
                 status_code = 409,
-                detail = f"La compania '{id}' no fue encontrada"
+                detail = f"La compañia '{id}' no fue encontrada"
             )
             
         # Guardamos la compania
@@ -333,6 +352,10 @@ async def deleteCompanyById(id: int):
         )
         
         db.commit()
+        logger.info("Se elimino la compañia {id}")
+    except Exception as e:
+        # Guardamos el error
+        logger.error(e)
     finally:
         db.close()
     
