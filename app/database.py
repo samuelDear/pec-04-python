@@ -14,7 +14,7 @@ def init():
     db.execute("""
         CREATE TABLE IF NOT EXISTS companies (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name VARCHAR(254) NOT NULL UNIQUE,
+            name VARCHAR(254) NOT NULL,
             isdeleted INTEGER DEFAULT 0,
             createdat TEXT NOT NULL,
             updatedat TEXT NOT NULL
@@ -23,7 +23,7 @@ def init():
     db.execute("""
         CREATE TABLE IF NOT EXISTS categories (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name VARCHAR(254) NOT NULL UNIQUE,
+            name VARCHAR(254) NOT NULL,
             isdeleted INTEGER DEFAULT 0,
             createdat TEXT NOT NULL,
             updatedat TEXT NOT NULL
@@ -32,7 +32,7 @@ def init():
     db.execute("""
         CREATE TABLE IF NOT EXISTS videogames (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title VARCHAR(254) NOT NULL UNIQUE,
+            title VARCHAR(254) NOT NULL,
             companyid INTEGER NOT NULL,
             publishyear INTEGER,
             dsc VARCHAR(3000),
