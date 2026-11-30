@@ -5,7 +5,7 @@ from typing import List, Optional
 class CompanyInput(BaseModel):
     name: str = Field(max_length = 254, description = "Nombre")
 
-class Category(BaseModel):
+class CategoryInput(BaseModel):
     name: str = Field(max_length = 254, description = "Nombre")
     
     
