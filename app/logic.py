@@ -2,6 +2,7 @@ from .database import conn
 from fastapi import APIRouter, HTTPException
 from .modelos import CompanyInput, CategoryInput, VideogameInput
 import logging
+import json
 
 logger = logging.getLogger(__name__)
 
@@ -873,7 +874,7 @@ async def createVideogame(body: VideogameInput):
         )
             
         db.commit()
-        logger.info(f"Se creo un videojuego ({title})")
+        logger.info(f"El videojuego '{title}' fue creada con exito")
         
         return {"mensaje": f"El videojuego '{title}' fue creada con exito", "id": createdid}
     except HTTPException as e:
@@ -888,3 +889,200 @@ async def createVideogame(body: VideogameInput):
         
     
     
+@routerVideogames.get(
+    "/",
+    summary = "Listar videojuegos",
+)
+def listVideogames():
+    """
+    Listar los videojuegos registrados
+        
+    """
+        
+    try:
+        db = conn()
+        cursor = db.cursor()
+        # Consultamos los videojuegos
+        res = cursor.execute("""
+            SELECT videogames.id,
+            videogames.title,
+            videogames.publishyear,
+            videogames.dsc,
+            videogames.price,
+            videogames.companyid,
+            companies.name AS companyname,
+            json_group_array(
+                json_object(
+                    'id', categories.id,
+                    'name', categories.name
+                )
+            ) AS categories,
+            
+            videogames.createdat,
+            videogames.updatedat
+            FROM videogames
+            RIGHT JOIN companies ON companies.id = videogames.companyid
+            LEFT JOIN videogamescategories vc ON vc.videogameid = videogames.id
+            LEFT JOIN categories on categories.id = vc.categoryid
+            WHERE videogames.isdeleted = 0
+            GROUP BY videogames.id
+        """)
+        rows = res.fetchall()
+        logger.info(f"Se consulto el listado de videojuegos")
+        
+        result = []
+        # Le damos un mejor formato al resultado
+        for row in rows:
+            item = dict(row)
+            print(item)
+            categories = json.loads(item["categories"])
+            result.append({
+                "id": item["id"],
+                "title": item["title"],
+                "publishyear": item["publishyear"],
+                "dsc": item["dsc"],
+                "price": float(item["price"]),
+                "createdat": item["createdat"],
+                "updatedat": item["updatedat"],
+                "company": {
+                    "id": item["companyid"],
+                    "name": item["companyname"]
+                },
+                "categories": categories
+            })
+            
+        return result
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        # Guardamos el error
+        logger.error(f"Error al consultar los videojuegos: {e}")
+        raise HTTPException(status_code=500, detail="Error al consultar los videojuegos")
+    finally:
+        db.close()
+
+@routerVideogames.get(
+    "/{id}",
+    summary = "Obtener videojuego por ID",
+    responses={
+        200: {
+            "content": {
+                "application/json": {
+                    "example": {
+                        "entry": {
+                            "id": 1,
+                            "title": "string",
+                            "publishyear": 2014,
+                            "dsc": "string",
+                            "price": 20.97,
+                            "createdat": "2026-11-30 22:24:07",
+                            "updatedat": "2026-11-30 22:24:07",
+                            "company": {
+                            "id": 1,
+                            "name": "Mojang"
+                            },
+                            "categories": [
+                            {
+                                "id": 1,
+                                "name": "Educativo"
+                            },
+                            {
+                                "id": 2,
+                                "name": "3D"
+                            }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        404: {
+            "content": {
+                "application/json": {
+                    "example":  {
+                        "detail": "El videojuego 'string' no fue encontrado"
+                    }
+                }
+            }
+        },
+    }
+)
+async def getVideogameByID(id: int):
+    """
+    Obtener videojuego por ID
+    
+    - **ID**: ID de un videojuego registrado
+    """
+    try:
+        # Parametros
+        db = conn()
+        cursor = db.cursor()
+        
+        # Obtenemos el videojuego
+        cursor.execute("""
+            SELECT videogames.id,
+            videogames.title,
+            videogames.publishyear,
+            videogames.dsc,
+            videogames.price,
+            videogames.companyid,
+            companies.name AS companyname,
+            json_group_array(
+                json_object(
+                    'id', categories.id,
+                    'name', categories.name
+                )
+            ) AS categories,
+            
+            videogames.createdat,
+            videogames.updatedat
+            FROM videogames
+            RIGHT JOIN companies ON companies.id = videogames.companyid
+            LEFT JOIN videogamescategories vc ON vc.videogameid = videogames.id
+            LEFT JOIN categories on categories.id = vc.categoryid
+            WHERE videogames.isdeleted = 0
+            AND videogames.id = ?
+            GROUP BY videogames.id
+        """,
+            (id,)
+        )
+        videogame = cursor.fetchone()
+        
+        item = dict(videogame)
+        print(item)
+        categories = json.loads(item["categories"])
+        result = {
+            "id": item["id"],
+            "title": item["title"],
+            "publishyear": item["publishyear"],
+            "dsc": item["dsc"],
+            "price": float(item["price"]),
+            "createdat": item["createdat"],
+            "updatedat": item["updatedat"],
+            "company": {
+                "id": item["companyid"],
+                "name": item["companyname"]
+            },
+            "categories": categories
+        }
+            
+        logger.info(f"Se consulto el detalle de un videojuego {id}")
+        
+        # Validamos si existe
+        if videogame is None:
+            logger.error(f"[404] El videojuego ID {id} no fue encontrado")
+            # Lanzamos el error 404 por que no existe
+            raise HTTPException(
+                status_code = 404,
+                detail = f"El videojuego ID {id} no fue encontrado"
+            )
+        
+        return {"entry": result}
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        # Guardamos el error
+        logger.error(f"Error al obtener un videojuego: {e}")
+        raise HTTPException(status_code=500, detail="Error al obtener un videojuego")
+    finally:
+        db.close()
