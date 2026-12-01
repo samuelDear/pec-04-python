@@ -760,7 +760,12 @@ async def createVideogame(body: VideogameInput):
     """
     Crear una videojuego con todos sus datos
     
-    - **name**: Nombre del videojuego *(Requerido)*
+    - **title**: Nombre del videojuego *(Requerido)*
+    - **companyid**: ID de una compania
+    - **publishyear**: Año de publicacion
+    - **categories**: Arreglo de IDs de categorias
+    - **dsc**: Descripcion del videojuego
+    - **price**: Precio con decimales
     """
     
     try:
@@ -1084,6 +1089,184 @@ async def getVideogameByID(id: int):
         # Guardamos el error
         logger.error(f"Error al obtener un videojuego: {e}")
         raise HTTPException(status_code=500, detail="Error al obtener un videojuego")
+    finally:
+        db.close()
+
+
+@routerVideogames.put(
+    "/{id}",
+    summary = "Editar un videojuego por ID",
+    responses={
+        200: {
+            "content": {
+                "application/json": {
+                    "example": {
+                        "mensaje": "La videojuego 2 fue actualizado con exito",
+                        "id": 2
+                    }    
+                }
+            }
+        },
+        409: {
+            "content": {
+                "application/json": {
+                    "example":  {
+                        "detail": "El videojuego 'string' ya se encuentra registrado"
+                    }
+                }
+            }
+        },
+        404: {
+            "content": {
+                "application/json": {
+                    "example":  {
+                        "detail": "El videojuego 'string' no fue encontrado"
+                    }
+                }
+            }
+        },
+    }
+)
+async def editVideogame(id: int, body: VideogameInput):
+    """
+    Editar un videojuego por ID
+    
+    Body:
+    - **title**: Nombre del videojuego *(Requerido)*
+    - **companyid**: ID de una compania
+    - **publishyear**: Año de publicacion
+    - **categories**: Arreglo de IDs de categorias
+    - **dsc**: Descripcion del videojuego
+    - **price**: Precio con decimales
+    
+    Path:
+    - **id**: ID del videojuego *(Requerido)*
+    """
+    
+    try:
+        # Parametros
+        title = body.title
+        companyid = body.companyid
+        publishyear = body.publishyear
+        categories = body.categories
+        dsc = body.dsc
+        price = body.price
+        db = conn()
+        cursor = db.cursor()
+        
+        # Validamos si ya existe el videojuego de una por titulo
+        res = cursor.execute("""
+            SELECT id FROM videogames
+            WHERE title = ?
+            AND id != ?
+            AND isdeleted = 0
+            LIMIT 1
+            """,
+            (title, id, )
+        ).fetchall()
+        
+        # Si es mayor a 0, ya existe
+        if len(res) > 0:
+            db.close()
+            logger.error(f"[409] El videojuego '{title}' ya se encuentra registrado")
+            # Lanzamos el error 409 por que ya existe
+            raise HTTPException(
+                status_code = 409,
+                detail = f"El videojuego '{title}' ya se encuentra registrado"
+            )
+        
+        # Validamos que existe la empresa
+        res = cursor.execute("""
+            SELECT id FROM companies
+            WHERE id = ?
+            AND isdeleted = 0
+            LIMIT 1
+            """,
+            (companyid,)
+        ).fetchall()
+                
+        # Si es menor no existe
+        if len(res) <= 0:
+            logger.error(f"[404] La empresa enviada no existe")
+            # Lanzamos el error 409 por que ya existe
+            raise HTTPException(
+                status_code = 404,
+                detail = f"La empresa enviada no existe"
+            )
+                
+        # Recorremos las categorias para ver si existen todas
+        for category in categories:
+            
+            res = cursor.execute("""
+                SELECT id FROM categories
+                WHERE id = ?
+                AND isdeleted = 0
+                LIMIT 1
+                """,
+                (category,)
+            ).fetchall()
+                        
+            # Si es mayor a 0, ya existe
+            if len(res) <= 0:
+                logger.error(f"[404] La categoria ({category}) enviada no existe")
+                # Lanzamos el error 409 por que ya existe
+                raise HTTPException(
+                    status_code = 404,
+                    detail = f"La categoria ({category}) enviada no existe"
+                )
+        
+        # Guardamos el videojuego
+        cursor.execute(
+            """
+            UPDATE videogames SET
+            title = ?,
+            companyid = ?,
+            publishyear = ?,
+            dsc = ?,
+            price = ?,
+            updatedat = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (title, companyid, publishyear, dsc, price, id)
+        )
+        
+        categoriesArr = []
+        
+        # Borramos las categorias previas para colocar las nuevas sin mucha logica
+        cursor.execute(
+            """
+            DELETE FROM videogamescategories
+            WHERE videogameid = ?
+            """,
+            (id,)
+        )
+    
+        # Insertamos las categorias denuevoooooooooooooooo despues de limpiar
+        for category in categories:
+            categoriesArr.append((id, category))
+            
+        cursor.executemany(
+            """
+            INSERT INTO videogamescategories (
+                videogameid,
+                categoryid
+            ) VALUES (?, ?)
+            """,
+            categoriesArr
+        )
+    
+        db.commit()
+        
+        # Todo fino
+        logger.info(f"El videojuego '{title}' fue actualizadao con exito")
+        return {"mensaje": f"El videojuego '{title}' fue actualizadao con exito", "id": id}
+    
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        # Guardamos el error
+       logger.error(f"Error al actualizar un videojuego: {e}")
+       raise HTTPException(status_code=500, detail="Error al actualizar un videojuego")
     finally:
         db.close()
 
