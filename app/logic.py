@@ -1086,3 +1086,85 @@ async def getVideogameByID(id: int):
         raise HTTPException(status_code=500, detail="Error al obtener un videojuego")
     finally:
         db.close()
+
+
+@routerVideogames.delete(
+    "/{id}",
+    summary = "Eliminar videojuego por ID",
+    responses={
+        200: {
+            "content": {
+                "application/json": {
+                    "example": {
+                        "mensaje": f"El videojuego '1' fue eliminado con exito",
+                        "id": 1
+                    }
+                }
+            }
+        },
+        404: {
+            "content": {
+                "application/json": {
+                    "example":  {
+                        "detail": "El videojuego 'string' no fue encontrado"
+                    }
+                }
+            }
+        },
+    }
+)
+async def deleteVideogameByID(id: int):
+    """
+    Eliminar un videojuego por ID
+    
+    - **ID**: ID de un videojuego registrado
+    """
+    try:
+        # Parametros
+        db = conn()
+        cursor = db.cursor()
+            
+        # Validamos si ya existe el videojuego
+        res = cursor.execute("""
+            SELECT id FROM videogames
+            WHERE id != ?
+            AND isdeleted = 0
+            LIMIT 1
+            """,
+            (id, )
+        ).fetchall()
+            
+        # Si es mayor a 0, ya existe
+        if len(res) > 0:
+            db.close()
+            logger.error(f"[404] El videojuego '{id}' no fue encontrado")
+            # Lanzamos el error 409 por que ya existe
+            raise HTTPException(
+                status_code = 404,
+                detail = f"El videojuego '{id}' no fue encontrado"
+            )
+            
+        # Guardamos la compania
+        cursor.execute(
+            """UPDATE videogames SET
+            isdeleted = ?
+            WHERE id = ?
+            """,
+            (1, id, )
+        )
+        
+        db.commit()
+        logger.info(f"El videojuego '{id}' fue eliminado con exito")
+        
+        return {"mensaje": f"El videojuego '{id}' fue eliminado con exito", "id": id}
+    except HTTPException as e:
+       raise e
+    except Exception as e:
+        # Guardamos el error
+       logger.error(f"Error al eliminar un videojuego: {e}")
+       raise HTTPException(status_code=500, detail="Error al eliminar un videojuego")
+    finally:
+        db.close()
+    
+    
+
