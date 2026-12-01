@@ -82,17 +82,19 @@ async def createCompany(body: CompanyInput):
         )
         createdid = cursor.fetchone()[0]
         db.commit()
-        logger.info(f"Se creo una compañia ({name})")
+        logger.info(f"La compañia '{name}' fue creada con exito")
+        return {"mensaje": f"La compañia '{name}' fue creada con exito", "id": createdid}
+    except HTTPException as e:
+        raise e
     except Exception as e:
         # Guardamos el error
-        logger.error(e)
-        
+        db.rollback()
+        logger.error(f"Error inesperado al crear una compañia: {e}")
+        raise HTTPException(status_code=500, detail="Error al crear una compañia")
     finally:
         db.close()
         
     
-    return {"mensaje": f"La compañia '{name}' fue creada con exito", "id": createdid}
-
 @routerCompanies.get(
     "/",
     summary = "Listar compañias",
@@ -114,13 +116,13 @@ def listCompanies():
         """)
         rows = res.fetchall()
         logger.info(f"Se consulto el listado de compañias")
+        return rows
     except Exception as e:
         # Guardamos el error
-        logger.error(e)
+        logger.error(f"Error inesperado al listar compañias: {e}")
+        raise HTTPException(status_code=500, detail="Error al listar compañias")
     finally:
         db.close()
-
-    return rows
 
 @routerCompanies.get(
     "/{id}",
@@ -183,14 +185,16 @@ async def getCompanyByID(id: int):
             )
             
         logger.info(f"Se consulto el detalle de la compañia {company["name"]}")
+        return {"entry": company}
+    except HTTPException as e:
+        raise e
     except Exception as e:
         # Guardamos el error
-        logger.error(e)
+        logger.error(f"Error inesperado al listar compañias: {e}")
+        raise HTTPException(status_code=500, detail="Error al listar compañias")
     finally:
         db.close()
-        
-    
-    return {"entry": company}
+
 
 
 @routerCompanies.put(
@@ -244,6 +248,26 @@ async def editCompany(id: int, body: CompanyInput):
         db = conn()
         cursor = db.cursor()
         
+        # Validamos primero si existe por ID
+        cursor.execute(
+            """SELECT id, name, createdat, updatedat FROM companies
+            WHERE id = ?
+            AND isdeleted = 0
+            """,
+            (id,)
+        )
+        company = cursor.fetchone()
+        
+        # Validamos si existe
+        if company is None:
+            db.close()
+            logger.error(f"[404] La compañia ID {id} no fue encontrada")
+            # Lanzamos el error 404 por que no existe
+            raise HTTPException(
+                status_code = 404,
+                detail = f"La compañia ID {id} no fue encontrada"
+            )
+        
         # Validamos si ya existe la compania
         res = cursor.execute("""
             SELECT id FROM companies
@@ -276,14 +300,18 @@ async def editCompany(id: int, body: CompanyInput):
         )
         
         db.commit()
-        logger.info(f"Se actualizo la compañia {name}")
+        logger.info(f"La compañia '{name}' fue actualizada con exito")
+        
+        return {"mensaje": f"La compañia '{name}' fue actualizada con exito", "id": id}
+    except HTTPException as e:
+        raise e
     except Exception as e:
         # Guardamos el error
-        logger.error(e)
+        db.rollback()
+        logger.error(f"Error inesperado al editar una compañia: {e}")
+        raise HTTPException(status_code=500, detail="Error al editar una compañia")
     finally:
         db.close()
-    
-    return {"mensaje": f"La compañia '{name}' fue actualizada con exito", "id": id}
 
 
 @routerCompanies.delete(
@@ -295,11 +323,9 @@ async def editCompany(id: int, body: CompanyInput):
                 "application/json": {
                     "example": {
                         "entry": {
-                            "id": 1,
-                            "name": "string",
-                            "createdat": "2026-11-30 12:37:23",
-                            "updatedat": "2026-11-30 12:37:23"
-                        } 
+                            "mensaje": "La compañia '3' fue eliminada con exito",
+                            "id": 3
+                        }
                     }
                 }
             }
@@ -329,19 +355,20 @@ async def deleteCompanyById(id: int):
         # Validamos si ya existe la compania
         res = cursor.execute("""
             SELECT id FROM companies
-            WHERE id != ?
+            WHERE id = ?
+            AND isdeleted = 0
             LIMIT 1
             """,
             (id, )
         ).fetchall()
             
         # Si es mayor a 0, ya existe
-        if len(res) > 0:
+        if len(res)  == 0:
             db.close()
-            logger.error(f"[409] La compañia '{id}' no fue encontrada")
+            logger.error(f"[404] La compañia '{id}' no fue encontrada")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
-                status_code = 409,
+                status_code = 404,
                 detail = f"La compañia '{id}' no fue encontrada"
             )
             
@@ -356,14 +383,17 @@ async def deleteCompanyById(id: int):
         )
         
         db.commit()
-        logger.info("Se elimino la compañia {id}")
+        logger.info("La compañia '{id}' fue eliminada con exito")
+        return {"mensaje": f"La compañia '{id}' fue eliminada con exito", "id": id}
+    except HTTPException as e:
+        raise e
     except Exception as e:
         # Guardamos el error
-        logger.error(e)
+        db.rollback()
+        logger.error(f"Error inesperado al eliminar una compañia: {e}")
+        raise HTTPException(status_code=500, detail="Error al eliminar una compañia")
     finally:
         db.close()
-    
-    return {"mensaje": f"La compañia '{id}' fue eliminada con exito", "id": id}
 
 
 
