@@ -680,7 +680,7 @@ async def editCategory(id: int, body: CategoryInput):
         cursor.execute(
             """UPDATE categories SET
             name = ?,
-            updated = CURRENT_TIMESTAMP
+            updatedat = CURRENT_TIMESTAMP
             WHERE id = ?
             """,
             (name, id, )
