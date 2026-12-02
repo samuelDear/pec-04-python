@@ -950,8 +950,8 @@ async def createVideogame(body: VideogameInput):
     except Exception as e:
         # Guardamos el error
         db.rollback()
-        logger.error(f"Error inesperado al crear videojuego: {e}")
-        raise HTTPException(status_code=500, detail="Error al crear el videojuego")
+        logger.error(f"Error inesperado al crear un videojuego: {e}")
+        raise HTTPException(status_code=500, detail="Error al crear un videojuego")
     finally:
         db.close()
         
@@ -1116,6 +1116,15 @@ async def getVideogameByID(id: int):
         )
         videogame = cursor.fetchone()
         
+        # Validamos si existe
+        if videogame is None:
+            logger.error(f"[404] El videojuego ID {id} no fue encontrado")
+            # Lanzamos el error 404 por que no existe
+            raise HTTPException(
+                status_code = 404,
+                detail = f"El videojuego ID {id} no fue encontrado"
+            )
+        
         item = dict(videogame)
         print(item)
         categories = json.loads(item["categories"])
@@ -1136,14 +1145,7 @@ async def getVideogameByID(id: int):
             
         logger.info(f"Se consulto el detalle de un videojuego {id}")
         
-        # Validamos si existe
-        if videogame is None:
-            logger.error(f"[404] El videojuego ID {id} no fue encontrado")
-            # Lanzamos el error 404 por que no existe
-            raise HTTPException(
-                status_code = 404,
-                detail = f"El videojuego ID {id} no fue encontrado"
-            )
+
         
         return {"entry": result}
     except HTTPException as e:
@@ -1183,7 +1185,7 @@ async def getVideogameByID(id: int):
             "content": {
                 "application/json": {
                     "example":  {
-                        "detail": "El videojuego 'string' no fue encontrado"
+                        "detail": "El videojuego/categoria/compania 'string' no fue encontrado"
                     }
                 }
             }
@@ -1216,6 +1218,30 @@ async def editVideogame(id: int, body: VideogameInput):
         price = body.price
         db = conn()
         cursor = db.cursor()
+        
+        # Primero que todo validamos que el videojuego por su ID exista de verdad
+        cursor.execute("""
+            SELECT videogames.id,
+
+            videogames.createdat,
+            videogames.updatedat
+            FROM videogames
+            WHERE videogames.isdeleted = 0
+            AND videogames.id = ?
+            GROUP BY videogames.id
+        """,
+            (id,)
+        )
+        videogame = cursor.fetchone()
+                
+        # Validamos si existe
+        if videogame is None:
+            logger.error(f"[404] El videojuego ID {id} no fue encontrado")
+            # Lanzamos el error 404 por que no existe
+            raise HTTPException(
+                status_code = 404,
+                detail = f"El videojuego ID {id} no fue encontrado"
+            )
         
         # Validamos si ya existe el videojuego de una por titulo
         res = cursor.execute("""
@@ -1373,7 +1399,7 @@ async def deleteVideogameByID(id: int):
         # Validamos si ya existe el videojuego
         res = cursor.execute("""
             SELECT id FROM videogames
-            WHERE id != ?
+            WHERE id = ?
             AND isdeleted = 0
             LIMIT 1
             """,
@@ -1381,7 +1407,7 @@ async def deleteVideogameByID(id: int):
         ).fetchall()
             
         # Si es mayor a 0, ya existe
-        if len(res) > 0:
+        if len(res) == 0:
             db.close()
             logger.error(f"[404] El videojuego '{id}' no fue encontrado")
             # Lanzamos el error 409 por que ya existe
