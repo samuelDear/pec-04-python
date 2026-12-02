@@ -994,8 +994,15 @@ def listVideogames():
         # Le damos un mejor formato al resultado
         for row in rows:
             item = dict(row)
-            print(item)
-            categories = json.loads(item["categories"])
+            
+            # Vamos a ver si el juego tiene categorias
+            categoriesTmp = json.loads(item["categories"])
+            categories = []
+            for category in categoriesTmp:
+                if category['id'] is not None:
+                    categories.append(category)
+               
+            #  Armamos la respuesta 
             result.append({
                 "id": item["id"],
                 "title": item["title"],
