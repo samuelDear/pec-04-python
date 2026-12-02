@@ -62,7 +62,6 @@ async def createCompany(body: CompanyInput):
         
         # Si es mayor a 0, ya existe
         if len(res) > 0:
-            db.close()
             logger.error(f"[409] La compañia '{name}' ya se encuentra registrada")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
@@ -176,7 +175,6 @@ async def getCompanyByID(id: int):
         
         # Validamos si existe
         if company is None:
-            db.close()
             logger.error(f"[404] La compañia ID {id} no fue encontrada")
             # Lanzamos el error 404 por que no existe
             raise HTTPException(
@@ -260,7 +258,6 @@ async def editCompany(id: int, body: CompanyInput):
         
         # Validamos si existe
         if company is None:
-            db.close()
             logger.error(f"[404] La compañia ID {id} no fue encontrada")
             # Lanzamos el error 404 por que no existe
             raise HTTPException(
@@ -281,7 +278,6 @@ async def editCompany(id: int, body: CompanyInput):
         
         # Si es mayor a 0, ya existe
         if len(res) > 0:
-            db.close()
             logger.error(f"[409] La compañia '{name}' ya se encuentra registrada")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
@@ -364,7 +360,6 @@ async def deleteCompanyById(id: int):
             
         # Si es mayor a 0, ya existe
         if len(res)  == 0:
-            db.close()
             logger.error(f"[404] La compañia '{id}' no fue encontrada")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
@@ -453,7 +448,6 @@ async def createCategory(body: CategoryInput):
         
         # Si es mayor a 0, ya existe
         if len(res) > 0:
-            db.close()
             logger.error(f"[409] La categoria '{name}' ya se encuentra registrada")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
@@ -571,7 +565,6 @@ async def getCategoryByID(id: int):
         
         # Validamos si existe
         if category is None:
-            db.close()
             logger.error(f"[404] La categoria ID {id} no fue encontrada")
             # Lanzamos el error 404 por que no existe
             raise HTTPException(
@@ -656,7 +649,6 @@ async def editCategory(id: int, body: CategoryInput):
         
         # Validamos si existe
         if category is None:
-            db.close()
             logger.error(f"[404] La categoria ID {id} no fue encontrada")
             # Lanzamos el error 404 por que no existe
             raise HTTPException(
@@ -677,7 +669,6 @@ async def editCategory(id: int, body: CategoryInput):
         
         # Si es mayor a 0, ya existe
         if len(res) > 0:
-            db.close()
             logger.error(f"[409] La categoria '{name}' ya se encuentra registrada")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
@@ -757,7 +748,6 @@ async def deleteCategoryByID(id: int):
             
         # Si es mayor a 0, ya existe
         if len(res) == 0:
-            db.close()
             logger.error(f"[404] La categoria '{id}' no fue encontrada")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
@@ -1258,7 +1248,6 @@ async def editVideogame(id: int, body: VideogameInput):
         
         # Si es mayor a 0, ya existe
         if len(res) > 0:
-            db.close()
             logger.error(f"[409] El videojuego '{title}' ya se encuentra registrado")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
@@ -1410,7 +1399,6 @@ async def deleteVideogameByID(id: int):
             
         # Si es mayor a 0, ya existe
         if len(res) == 0:
-            db.close()
             logger.error(f"[404] El videojuego '{id}' no fue encontrado")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
