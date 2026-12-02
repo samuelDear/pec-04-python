@@ -441,7 +441,7 @@ async def createCategory(body: CategoryInput):
         db = conn()
         cursor = db.cursor()
         
-        # Validamos si ya existe la compania
+        # Validamos si ya existe la categoria
         res = cursor.execute("""
             SELECT id FROM categories
             WHERE name = ?
@@ -461,7 +461,7 @@ async def createCategory(body: CategoryInput):
                 detail = f"La categoria '{name}' ya se encuentra registrada"
             )
         
-        # Guardamos la compania
+        # Guardamos la categoria
         cursor.execute(
             """INSERT INTO categories (
                 name, createdat, updatedat
@@ -473,15 +473,19 @@ async def createCategory(body: CategoryInput):
         )
         createdid = cursor.fetchone()[0]
         db.commit()
-        logger.info(f"Se creo una categoria ({name})")
+        logger.info(f"La categoria '{name}' fue creada con exito")
+        return {"mensaje": f"La categoria '{name}' fue creada con exito", "id": createdid}
+    except HTTPException as e:
+        raise e
     except Exception as e:
         # Guardamos el error
-        logger.error(e)
+        db.rollback()
+        logger.error(f"Error inesperado al crear una categoria: {e}")
+        raise HTTPException(status_code=500, detail="Error al crear una categoria")
     finally:
         db.close()
         
     
-    return {"mensaje": f"La categoria '{name}' fue creada con exito", "id": createdid}
 
 @routerCategories.get(
     "/",
@@ -495,7 +499,7 @@ def listCategories():
     try:
         db = conn()
         cursor = db.cursor()
-        # Consultamos las compnias
+        # Consultamos las categorias
         res = cursor.execute("""
             SELECT id, name, createdat, updatedat
             FROM categories
@@ -503,13 +507,16 @@ def listCategories():
         """)
         rows = res.fetchall()
         logger.info(f"Se consulto el listado de categorias")
+        return rows
+    except HTTPException as e:
+        raise e
     except Exception as e:
         # Guardamos el error
-        logger.error(e)
+        logger.error(f"Error inesperado al listar las categorias: {e}")
+        raise HTTPException(status_code=500, detail="Error al las categorias")
     finally:
         db.close()
 
-    return rows
 
 @routerCategories.get(
     "/{id}",
@@ -551,7 +558,7 @@ async def getCategoryByID(id: int):
         db = conn()
         cursor = db.cursor()
         
-        # Obtenemos la compania
+        # Obtenemos la categoria por su id
         cursor.execute(
             """SELECT id, name, createdat, updatedat 
             FROM categories
@@ -573,15 +580,16 @@ async def getCategoryByID(id: int):
             )
             
         logger.info(f"Se consulto el detalle de la categoria {category["name"]}")
+        return {"entry": category}
+    except HTTPException as e:
+        raise e
     except Exception as e:
         # Guardamos el error
-        logger.error(e)
+        logger.error(f"Error inesperado al obtener una categoria: {e}")
+        raise HTTPException(status_code=500, detail="Error al obtener una categoria")
     finally:
         db.close()
         
-    
-    return {"entry": category}
-
 
 @routerCategories.put(
     "/{id}",
@@ -634,6 +642,28 @@ async def editCategory(id: int, body: CompanyInput):
         db = conn()
         cursor = db.cursor()
         
+        # Buscamos la categoria a ver si de verdad existe
+        cursor.execute(
+            """SELECT id
+            FROM categories
+            WHERE id = ?
+            AND isdeleted = 0
+            LIMIT 1
+            """,
+            (id,)
+        )
+        category = cursor.fetchone()
+        
+        # Validamos si existe
+        if category is None:
+            db.close()
+            logger.error(f"[404] La categoria ID {id} no fue encontrada")
+            # Lanzamos el error 404 por que no existe
+            raise HTTPException(
+                status_code = 404,
+                detail = f"La categoria ID {id} no fue encontrada"
+            )
+        
         # Validamos si ya existe la categoria
         res = cursor.execute("""
             SELECT id FROM categories
@@ -655,7 +685,7 @@ async def editCategory(id: int, body: CompanyInput):
                 detail = f"La categoria '{name}' ya se encuentra registrada"
             )
         
-        # Guardamos la categoria
+        # Editamos la categoria
         cursor.execute(
             """UPDATE categories SET
             name = ?
@@ -665,14 +695,17 @@ async def editCategory(id: int, body: CompanyInput):
         )
         
         db.commit()
-        logger.info(f"Se actualizo la categoria {name}")
+        logger.info(f"La categoria '{name}' fue actualizada con exito")
+        return {"mensaje": f"La categoria '{name}' fue actualizada con exito", "id": id}
+    except HTTPException as e:
+        raise e
     except Exception as e:
         # Guardamos el error
-        logger.error(e)
+        db.rollback()
+        logger.error(f"Error inesperado al obtener una categoria: {e}")
+        raise HTTPException(status_code=500, detail="Error al obtener una categoria")
     finally:
         db.close()
-    
-    return {"mensaje": f"La categoria '{name}' fue actualizada con exito", "id": id}
 
 
 @routerCategories.delete(
@@ -683,12 +716,8 @@ async def editCategory(id: int, body: CompanyInput):
             "content": {
                 "application/json": {
                     "example": {
-                        "entry": {
-                            "id": 1,
-                            "name": "string",
-                            "createdat": "2026-11-30 12:37:23",
-                            "updatedat": "2026-11-30 12:37:23"
-                        } 
+                        "mensaje": f"La categoria '6' fue eliminada con exito",
+                        "id": 6
                     }
                 }
             }
@@ -715,26 +744,27 @@ async def deleteCategoryByID(id: int):
         db = conn()
         cursor = db.cursor()
             
-        # Validamos si ya existe la compania
+        # Validamos si ya existe la categoria
         res = cursor.execute("""
             SELECT id FROM categories
-            WHERE id != ?
+            WHERE id = ?
+            AND isdeleted = 0
             LIMIT 1
             """,
             (id, )
         ).fetchall()
             
         # Si es mayor a 0, ya existe
-        if len(res) > 0:
+        if len(res) == 0:
             db.close()
-            logger.error(f"[409] La categoria '{id}' no fue encontrada")
+            logger.error(f"[404] La categoria '{id}' no fue encontrada")
             # Lanzamos el error 409 por que ya existe
             raise HTTPException(
-                status_code = 409,
+                status_code = 404,
                 detail = f"La categoria '{id}' no fue encontrada"
             )
             
-        # Guardamos la compania
+        # Guardamos el borrado logico de la categoria
         cursor.execute(
             """UPDATE categories SET
             isdeleted = ?
@@ -744,14 +774,17 @@ async def deleteCategoryByID(id: int):
         )
         
         db.commit()
-        logger.info("Se elimino la categoria {id}")
+        logger.info("La categoria '{id}' fue eliminada con exito")
+        return {"mensaje": f"La categoria '{id}' fue eliminada con exito", "id": id}
+    except HTTPException as e:
+        raise e
     except Exception as e:
         # Guardamos el error
-        logger.error(e)
+        db.rollback()
+        logger.error(f"Error inesperado al obtener una categoria: {e}")
+        raise HTTPException(status_code=500, detail="Error al obtener una categoria")
     finally:
         db.close()
-    
-    return {"mensaje": f"La categoria '{id}' fue eliminada con exito", "id": id}
 
 
 
