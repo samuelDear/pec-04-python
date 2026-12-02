@@ -40,7 +40,7 @@ def init():
             publishyear INTEGER,
             dsc VARCHAR(3000),
             thumbnail TEXT,
-            price TEXT NOT NULL,
+            price DECIMAL NOT NULL,
             isdeleted INTEGER DEFAULT 0,
             createdat TEXT NOT NULL,
             updatedat TEXT NOT NULL,
