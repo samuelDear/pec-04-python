@@ -1438,8 +1438,9 @@ async def deleteVideogameByID(id: int):
        raise e
     except Exception as e:
         # Guardamos el error
-       logger.error(f"Error al eliminar un videojuego: {e}")
-       raise HTTPException(status_code=500, detail="Error al eliminar un videojuego")
+        db.rollback()
+        logger.error(f"Error al eliminar un videojuego: {e}")
+        raise HTTPException(status_code=500, detail="Error al eliminar un videojuego")
     finally:
         db.close()
     
