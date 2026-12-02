@@ -1126,7 +1126,14 @@ async def getVideogameByID(id: int):
         
         item = dict(videogame)
         print(item)
-        categories = json.loads(item["categories"])
+        
+        # Vamos a ver si el juego tiene categorias
+        categoriesTmp = json.loads(item["categories"])
+        categories = []
+        for category in categoriesTmp:
+            if category['id'] is not None:
+                categories.append(category)
+        
         result = {
             "id": item["id"],
             "title": item["title"],
@@ -1347,13 +1354,13 @@ async def editVideogame(id: int, body: VideogameInput):
         # Todo fino
         logger.info(f"El videojuego '{title}' fue actualizadao con exito")
         return {"mensaje": f"El videojuego '{title}' fue actualizadao con exito", "id": id}
-    
     except HTTPException as e:
         raise e
     except Exception as e:
         # Guardamos el error
-       logger.error(f"Error al actualizar un videojuego: {e}")
-       raise HTTPException(status_code=500, detail="Error al actualizar un videojuego")
+        db.rollback()
+        logger.error(f"Error al actualizar un videojuego: {e}")
+        raise HTTPException(status_code=500, detail="Error al actualizar un videojuego")
     finally:
         db.close()
 
