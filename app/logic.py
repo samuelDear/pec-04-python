@@ -625,7 +625,7 @@ async def getCategoryByID(id: int):
         },
     }
 )
-async def editCategory(id: int, body: CompanyInput):
+async def editCategory(id: int, body: CategoryInput):
     """
     Editar una categoria por ID
     
@@ -688,7 +688,8 @@ async def editCategory(id: int, body: CompanyInput):
         # Editamos la categoria
         cursor.execute(
             """UPDATE categories SET
-            name = ?
+            name = ?,
+            updated = CURRENT_TIMESTAMP
             WHERE id = ?
             """,
             (name, id, )
@@ -767,7 +768,8 @@ async def deleteCategoryByID(id: int):
         # Guardamos el borrado logico de la categoria
         cursor.execute(
             """UPDATE categories SET
-            isdeleted = ?
+            isdeleted = ?,
+            updatedat = CURRENT_TIMESTAMP
             WHERE id = ?
             """,
             (1, id, )
@@ -1419,7 +1421,8 @@ async def deleteVideogameByID(id: int):
         # Guardamos la compania
         cursor.execute(
             """UPDATE videogames SET
-            isdeleted = ?
+            isdeleted = ?,
+            updatedat = CURRENT_TIMESTAMP
             WHERE id = ?
             """,
             (1, id, )
