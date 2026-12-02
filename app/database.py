@@ -1,15 +1,18 @@
 # Inicializar base de datos y tablas
 import sqlite3
-from fastapi import FastAPI
-
-app = FastAPI(title="Mi Biblioteca API")
 
 def conn():
+    """
+    Conexion con la base de datos para ser usada en los endpoints
+    """
     conexion = sqlite3.connect("catalogo.db")
     conexion.row_factory = sqlite3.Row 
     return conexion
 
 def init():
+    """
+    Funcion para inicializar la base de datos y sus tablas
+    """
     db = conn()
     db.execute("""
         CREATE TABLE IF NOT EXISTS companies (
