@@ -378,7 +378,7 @@ async def deleteCompanyById(id: int):
         )
         
         db.commit()
-        logger.info("La compañia '{id}' fue eliminada con exito")
+        logger.info(f"La compañia '{id}' fue eliminada con exito")
         return {"mensaje": f"La compañia '{id}' fue eliminada con exito", "id": id}
     except HTTPException as e:
         raise e
@@ -766,7 +766,7 @@ async def deleteCategoryByID(id: int):
         )
         
         db.commit()
-        logger.info("La categoria '{id}' fue eliminada con exito")
+        logger.info(f"La categoria '{id}' fue eliminada con exito")
         return {"mensaje": f"La categoria '{id}' fue eliminada con exito", "id": id}
     except HTTPException as e:
         raise e
