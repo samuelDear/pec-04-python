@@ -7,3 +7,7 @@ Author: Samuel Antonio Rojas Dugarte URL REPOSITORIO: https://github.com/samuelD
 Iniciar el app usando:
 
 `uvicorn main:app --reload`
+
+# Notas
+
+Se implemento un borrado logico y no borrado con DELETE FROM

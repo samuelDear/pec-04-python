@@ -33,4 +33,7 @@ app.include_router(routerVideogames)
 
 @app.get("/")
 async def root():
+    """
+    Ruta raiz
+    """
     return {"message": "API funcionando"}

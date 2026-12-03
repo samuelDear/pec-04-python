@@ -39,7 +39,6 @@ def init():
             companyid INTEGER NOT NULL,
             publishyear INTEGER,
             dsc VARCHAR(3000),
-            thumbnail TEXT,
             price DECIMAL NOT NULL,
             isdeleted INTEGER DEFAULT 0,
             createdat TEXT NOT NULL,

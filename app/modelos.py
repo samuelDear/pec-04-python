@@ -6,22 +6,22 @@ class CompanyInput(BaseModel):
     """
     Entrada de datos para crear y editar companias
     """
-    name: str = Field(max_length = 254, description = "Nombre")
+    name: str = Field(min_length = 1, max_length = 254, description = "Nombre")
 
 class CategoryInput(BaseModel):
     """
     Entrada de datos para crear y editar categorias
     """
-    name: str = Field(max_length = 254, description = "Nombre")
+    name: str = Field(min_length = 1, max_length = 254, description = "Nombre")
     
     
 class VideogameInput(BaseModel):
     """
     Entrada de datos para crear y editar videojuegos del catalogo
     """
-    title: str = Field(max_length = 254, description = "Titulo")
+    title: str = Field(min_length = 1, max_length = 254, description = "Titulo")
     companyid: int = Field(description = "ID de la empresa")
     publishyear: int = Field(ge = 0, description = "Año de publicacion")
     categories: Set[int] = Field(min_length=1, description = "Categorias")
-    dsc: Optional[str] = Field(description = "Descripcion")
+    dsc: Optional[str] = Field(default = '', description = "Descripcion")
     price: float = Field(ge = 0, description = "Precio")
