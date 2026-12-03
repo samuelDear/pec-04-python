@@ -1,6 +1,6 @@
 # Clases de los items del catalogo
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import Set, Optional
 
 class CompanyInput(BaseModel):
     """
@@ -22,6 +22,6 @@ class VideogameInput(BaseModel):
     title: str = Field(max_length = 254, description = "Titulo")
     companyid: int = Field(description = "ID de la empresa")
     publishyear: int = Field(ge = 0, description = "Año de publicacion")
-    categories: List[int] = Field(description = "Categorias")
+    categories: Set[int] = Field(min_length=1, description = "Categorias")
     dsc: Optional[str] = Field(description = "Descripcion")
     price: float = Field(ge = 0, description = "Precio")
